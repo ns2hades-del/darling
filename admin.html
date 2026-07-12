@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Admin — DARLING SHOW</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+
+<header>
+  <div class="logo anton">DARLING SHOW <span>🥷🏾🔥</span></div>
+  <nav class="mainnav" id="main-nav"></nav>
+  <a href="index.html" id="admin-link">← Retour au site</a>
+</header>
+
+<div id="admin-login" class="wrap">
+  <h2 style="color:var(--gold-bright);margin-bottom:20px;text-align:center;">Accès admin</h2>
+  <label>Email</label>
+  <input type="email" id="admin-email" placeholder="ton@email.com">
+  <label>Mot de passe</label>
+  <input type="password" id="admin-pw" placeholder="Mot de passe" onkeydown="if(event.key==='Enter')tryLogin()">
+  <div class="error-msg" id="pw-error" style="display:none;"></div>
+  <button class="btn btn-primary" style="width:100%" onclick="tryLogin()">Se connecter</button>
+</div>
+
+<div id="admin-dashboard" class="wrap" style="display:none;max-width:800px;">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;">
+    <h2 style="color:var(--gold-bright);">Dashboard organisateur</h2>
+    <button class="mini-btn" onclick="doLogout()">Déconnexion</button>
+  </div>
+
+  <div class="admin-block">
+    <h3>👥 Inscriptions — <span id="admin-count">0/50</span></h3>
+    <label>Nombre de places maximum</label>
+    <input type="number" id="input-maxslots" min="1" onchange="updateMaxSlots(this.value)">
+    <div id="admin-reg-list"></div>
+  </div>
+
+  <div class="admin-block">
+    <h3>📅 Date et heure</h3>
+    <div class="toggle-row">
+      <button class="toggle-btn" id="btn-avenir" onclick="setDateStatus('avenir')">À venir</button>
+      <button class="toggle-btn" id="btn-fixed" onclick="setDateStatus('fixed')">Date fixée</button>
+    </div>
+    <div class="row-2" id="date-inputs" style="display:none;">
+      <div><label>Date</label><input type="date" id="input-date" onchange="saveConfigFieldUI('eventDate', this.value)"></div>
+      <div><label>Heure</label><input type="time" id="input-time" onchange="saveConfigFieldUI('eventTime', this.value)"></div>
+    </div>
+  </div>
+
+  <div class="admin-block">
+    <h3>🏆 Récompense</h3>
+    <label>Titre de la récompense</label>
+    <input id="input-prizetitle" onchange="saveConfigFieldUI('prizeTitle', this.value)">
+    <label>Description</label>
+    <textarea id="input-prizedesc" rows="3" onchange="saveConfigFieldUI('prizeDesc', this.value)"></textarea>
+    <label>Texte pour les prochaines éditions</label>
+    <textarea id="input-prizenext" rows="2" onchange="saveConfigFieldUI('prizeNextText', this.value)"></textarea>
+
+    <label>Photos / vidéos de la récompense</label>
+    <div class="thumb-grid" id="reward-thumbs"></div>
+    <div class="row-2">
+      <div>
+        <label>Ajouter une image (fichier)</label>
+        <input type="file" id="add-image" accept="image/*" onchange="addRewardImageUI(this.files[0])">
+      </div>
+      <div>
+        <label>Ajouter une vidéo (fichier — courtes vidéos uniquement)</label>
+        <input type="file" id="add-video" accept="video/*" onchange="addRewardVideoUI(this.files[0])">
+      </div>
+    </div>
+    <label>Ou ajouter une vidéo par lien (YouTube, Google Drive, ou lien direct .mp4)</label>
+    <div style="display:flex;gap:8px;">
+      <input type="text" id="add-video-url" placeholder="https://...">
+      <button class="btn btn-gold" style="white-space:nowrap;" onclick="addRewardVideoUrlUI()">Ajouter</button>
+    </div>
+    <p class="hint">⚠️ Les vidéos en fichier direct restent limitées en taille. Pour des vidéos plus longues, utilise un lien (YouTube, Google Drive...).</p>
+  </div>
+
+  <div class="admin-block">
+    <h3>📜 Règlement</h3>
+    <label>Une règle par ligne</label>
+    <textarea id="input-rules" rows="10" onchange="saveRulesTextUI(this.value)"></textarea>
+  </div>
+
+  <div class="admin-block">
+    <h3>🎯 Résultats & annonces</h3>
+    <div id="results-admin-list"></div>
+    <label style="margin-top:10px;">Titre (ex : "Résultats édition 1", "Édition 2 — annonce")</label>
+    <input id="new-result-title" placeholder="Titre de la publication">
+    <label>Texte (vainqueur, preuves, détails...)</label>
+    <textarea id="new-result-text" rows="4" placeholder="Ex: Le vainqueur de l'édition 1 est ..."></textarea>
+    <label>Images (preuves)</label>
+    <input type="file" id="new-result-images" accept="image/*" multiple>
+    <label>Vidéos (preuves)</label>
+    <input type="file" id="new-result-videos" accept="video/*" multiple>
+    <button class="btn btn-primary" style="width:100%;margin-top:6px;" id="publish-btn" onclick="addResultUI()">Publier</button>
+  </div>
+
+  <p class="hint">🔄 Toutes les données sont stockées dans Firebase (Firestore), partagées entre tous les visiteurs en temps réel.</p>
+</div>
+
+<footer>DARLING SHOW · Tournoi Battle Royale Free Fire · Serveur MENA · Un seul objectif : BOOYAH !</footer>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="assets/firebase-init.js"></script>
+<script src="assets/reward-images.js"></script>
+<script src="assets/app.js"></script>
+<script>
+  renderNav("admin.html");
+
+  onAdminAuthChange((user) => {
+    if(user) showDashboard();
+    else {
+      document.getElementById("admin-login").style.display = "block";
+      document.getElementById("admin-dashboard").style.display = "none";
+    }
+  });
+
+  async function tryLogin(){
+    const email = document.getElementById("admin-email").value.trim();
+    const pw = document.getElementById("admin-pw").value;
+    const errBox = document.getElementById("pw-error");
+    errBox.style.display = "none";
+    try{
+      await adminLogin(email, pw);
+    } catch(e){
+      errBox.textContent = "Connexion refusée : vérifie l'email et le mot de passe.";
+      errBox.style.display = "block";
+    }
+  }
+
+  function doLogout(){
+    adminLogout();
+  }
+
+  async function showDashboard(){
+    document.getElementById("admin-login").style.display = "none";
+    document.getElementById("admin-dashboard").style.display = "block";
+    await seedRewardImagesIfEmpty();
+    renderAdmin();
+  }
+
+  async function seedRewardImagesIfEmpty(){
+    if(typeof SEED_REWARD_IMAGES === "undefined") return;
+    const existing = await getRewardImages();
+    if(existing.length === 0){
+      for(const item of SEED_REWARD_IMAGES){
+        await addRewardImageDoc(item);
+      }
+    }
+  }
+
+  async function renderAdmin(){
+    const cfg = await getConfig();
+    const regs = await getRegistrations();
+
+    document.getElementById("admin-count").textContent = regs.length + "/" + cfg.maxSlots;
+    document.getElementById("input-maxslots").value = cfg.maxSlots;
+
+    const listEl = document.getElementById("admin-reg-list");
+    listEl.innerHTML = regs.length === 0
+      ? '<p class="note">Aucune inscription pour l\'instant.</p>'
+      : regs.map((r) => `
+        <div class="reg-row">
+          <span class="code">${r.code}</span>
+          <span>${r.prenom} ${r.nom}</span>
+          <span>ID: ${r.playerId}</span>
+          <span>${r.phone}</span>
+          <button class="mini-btn" onclick="removeRegUI('${r.id}')">Retirer</button>
+        </div>`).join("");
+
+    document.getElementById("btn-avenir").classList.toggle("active", cfg.dateStatus === "avenir");
+    document.getElementById("btn-fixed").classList.toggle("active", cfg.dateStatus === "fixed");
+    document.getElementById("date-inputs").style.display = cfg.dateStatus === "fixed" ? "grid" : "none";
+    document.getElementById("input-date").value = cfg.eventDate;
+    document.getElementById("input-time").value = cfg.eventTime;
+
+    document.getElementById("input-prizetitle").value = cfg.prizeTitle;
+    document.getElementById("input-prizedesc").value = cfg.prizeDesc;
+    document.getElementById("input-prizenext").value = cfg.prizeNextText;
+
+    document.getElementById("input-rules").value = (cfg.rulesText || []).join("\n");
+
+    const images = await getRewardImages();
+    const thumbs = document.getElementById("reward-thumbs");
+    thumbs.innerHTML = images.map((item) => `
+      <div class="thumb">
+        ${item.type === "video" ? `<video src="${item.src}"></video>`
+          : item.type === "video-embed" ? `<div style="aspect-ratio:1;display:flex;align-items:center;justify-content:center;background:var(--bg);font-size:1.4rem;">▶️</div>`
+          : `<img src="${item.src}">`}
+        <button onclick="removeRewardImageUI('${item.id}')">✕</button>
+      </div>`).join("");
+
+    const results = await getResults();
+    const resList = document.getElementById("results-admin-list");
+    resList.innerHTML = results.length === 0
+      ? '<p class="note">Aucune publication pour l\'instant.</p>'
+      : [...results].reverse().map((r) => `
+          <div class="result-admin-item">
+            <div class="top">
+              <strong style="color:var(--gold-bright);">${r.title}</strong>
+              <button class="mini-btn" onclick="removeResultUI('${r.id}')">Supprimer</button>
+            </div>
+            <p class="note">${r.text.replace(/\n/g,'<br>')}</p>
+            ${(r.images||[]).length ? '<div class="thumb-grid">' + r.images.map(im => `<div class="thumb">${im.type === "video" ? `<video src="${im.src}"></video>` : `<img src="${im.src}">`}</div>`).join("") + '</div>' : ''}
+          </div>`).join("");
+  }
+
+  async function removeRegUI(id){
+    await removeRegistration(id);
+    renderAdmin();
+  }
+
+  async function updateMaxSlots(val){
+    const n = parseInt(val, 10);
+    if(!n || n < 1) return;
+    await setConfigField("maxSlots", n);
+    renderAdmin();
+  }
+
+  async function setDateStatus(status){
+    await setConfigField("dateStatus", status);
+    renderAdmin();
+  }
+
+  async function saveConfigFieldUI(field, value){
+    await setConfigField(field, value);
+    renderAdmin();
+  }
+
+  async function saveRulesTextUI(text){
+    await setRulesText(text);
+    renderAdmin();
+  }
+
+  async function addRewardImageUI(file){
+    if(!file) return;
+    try{
+      const dataUrl = await resizeImageFile(file, 1000, 0.75);
+      await addRewardImageDoc({ src: dataUrl, caption: file.name, type: "image" });
+      document.getElementById("add-image").value = "";
+      renderAdmin();
+    }catch(e){
+      alert("Erreur : l'image n'a pas pu être ajoutée.");
+    }
+  }
+
+  async function addRewardVideoUI(file){
+    if(!file) return;
+    try{
+      const dataUrl = await fileToDataURL(file);
+      await addRewardImageDoc({ src: dataUrl, caption: file.name, type: "video" });
+      document.getElementById("add-video").value = "";
+      renderAdmin();
+    }catch(e){
+      alert("Erreur : cette vidéo est trop volumineuse. Utilise plutôt un lien vidéo ci-dessous.");
+    }
+  }
+
+  function toEmbedUrl(url){
+    const yt = url.match(/(?:youtu\.be\/|youtube\.com\/watch\?v=|youtube\.com\/embed\/)([\w-]+)/);
+    if(yt) return { embed: "https://www.youtube.com/embed/" + yt[1], kind: "youtube" };
+    if(url.includes("drive.google.com")){
+      const idMatch = url.match(/\/d\/([\w-]+)/);
+      if(idMatch) return { embed: "https://drive.google.com/file/d/" + idMatch[1] + "/preview", kind: "drive" };
+    }
+    return { embed: url, kind: "direct" };
+  }
+
+  async function addRewardVideoUrlUI(){
+    const input = document.getElementById("add-video-url");
+    const url = input.value.trim();
+    if(!url) return;
+    const { embed, kind } = toEmbedUrl(url);
+    await addRewardImageDoc({ src: embed, caption: url, type: kind === "direct" ? "video" : "video-embed" });
+    input.value = "";
+    renderAdmin();
+  }
+
+  async function removeRewardImageUI(id){
+    await removeRewardImageDoc(id);
+    renderAdmin();
+  }
+
+  async function addResultUI(){
+    const title = document.getElementById("new-result-title").value.trim();
+    const text = document.getElementById("new-result-text").value.trim();
+    const imgInput = document.getElementById("new-result-images");
+    const vidInput = document.getElementById("new-result-videos");
+    const btn = document.getElementById("publish-btn");
+    if(!title || !text){
+      alert("Merci de remplir au moins le titre et le texte.");
+      return;
+    }
+    btn.disabled = true;
+    btn.textContent = "Publication en cours...";
+    try{
+      const images = [];
+      for(const file of imgInput.files){
+        const dataUrl = await resizeImageFile(file, 1000, 0.75);
+        images.push({ src: dataUrl, type: "image" });
+      }
+      for(const file of vidInput.files){
+        const dataUrl = await fileToDataURL(file);
+        images.push({ src: dataUrl, type: "video" });
+      }
+      await addResultDoc({ title, text, images });
+      document.getElementById("new-result-title").value = "";
+      document.getElementById("new-result-text").value = "";
+      imgInput.value = "";
+      vidInput.value = "";
+      renderAdmin();
+    }catch(e){
+      alert("Erreur lors de la publication (fichier probablement trop volumineux).");
+    }finally{
+      btn.disabled = false;
+      btn.textContent = "Publier";
+    }
+  }
+
+  async function removeResultUI(id){
+    await removeResultDoc(id);
+    renderAdmin();
+  }
+</script>
+</body>
+</html>
