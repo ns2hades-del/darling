@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Inscription — DARLING SHOW</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+
+<header>
+  <div class="logo anton">DARLING SHOW <span>🥷🏾🔥</span></div>
+  <nav class="mainnav" id="main-nav"></nav>
+  <a href="admin.html" id="admin-link">🔒 Admin</a>
+</header>
+
+<section style="max-width:600px;">
+  <div class="section-head"><div class="eyebrow">Rejoins la partie</div><h2>Inscription</h2></div>
+  <div id="reg-area"></div>
+</section>
+
+<footer>DARLING SHOW · Tournoi Battle Royale Free Fire · Serveur MENA · Un seul objectif : BOOYAH !</footer>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="assets/firebase-init.js"></script>
+<script src="assets/app.js"></script>
+<script>
+  renderNav("inscription.html");
+
+  async function renderRegArea(){
+    const area = document.getElementById("reg-area");
+    area.innerHTML = '<p class="note" style="text-align:center;">Chargement...</p>';
+
+    const cfg = await getConfig();
+    const count = await getRegistrationsCount();
+    const slotsLeft = cfg.maxSlots - count;
+    const isFull = slotsLeft <= 0;
+
+    if(isFull){
+      area.innerHTML = `
+        <div class="panel" style="text-align:center;border-color:rgba(200,30,30,.4);">
+          <p class="anton" style="font-size:1.3rem;color:var(--gold-bright);margin-bottom:8px;">Inscription terminée</p>
+          <p class="note">Les ${cfg.maxSlots} places sont prises. Suis la page Résultats pour l'annonce de l'édition 2 !</p>
+        </div>`;
+      return;
+    }
+
+    area.innerHTML = `
+      <div class="panel">
+        <div id="reg-error" class="error-msg" style="display:none;"></div>
+        <div id="reg-form">
+          <div class="row-2">
+            <div><label>Nom</label><input type="text" id="reg-nom" placeholder="Nom"></div>
+            <div><label>Prénom</label><input type="text" id="reg-prenom" placeholder="Prénom"></div>
+          </div>
+          <label>ID du joueur (in-game)</label>
+          <input type="text" id="reg-playerid" placeholder="Ex: 3379160944">
+          <label>Numéro de téléphone</label>
+          <input type="tel" id="reg-phone" placeholder="Ton numéro, avec indicatif pays">
+          <button class="btn btn-primary" style="width:100%" id="reg-submit-btn" onclick="submitRegistration()">S'inscrire (${slotsLeft} places restantes)</button>
+          <p class="note" style="text-align:center;margin-top:14px;">Frais de 2500 XOF à régler avec l'organisateur après inscription.</p>
+        </div>
+      </div>`;
+  }
+
+  async function submitRegistration(){
+    const nom = document.getElementById("reg-nom").value.trim();
+    const prenom = document.getElementById("reg-prenom").value.trim();
+    const playerId = document.getElementById("reg-playerid").value.trim();
+    const phone = document.getElementById("reg-phone").value.trim();
+    const errBox = document.getElementById("reg-error");
+    const btn = document.getElementById("reg-submit-btn");
+    errBox.style.display = "none";
+
+    if(!nom || !prenom || !playerId || !phone){
+      errBox.textContent = "Merci de remplir tous les champs (nom, prénom, ID joueur, téléphone).";
+      errBox.style.display = "block";
+      return;
+    }
+
+    btn.disabled = true;
+    btn.textContent = "Inscription en cours...";
+
+    try{
+      const code = await addRegistration({ nom, prenom, playerId, phone });
+      const waText = encodeURIComponent("Bonjour, je viens de m'inscrire au tournoi DARLING SHOW avec l'identifiant " + code);
+      document.getElementById("reg-area").innerHTML = `
+        <div class="panel" style="text-align:center;">
+          <p class="note">Inscription confirmée, ${prenom} ! Ton identifiant :</p>
+          <div class="success-code">${code}</div>
+          <p class="note" style="margin-bottom:20px;">Garde-le précieusement, il te sera demandé le jour du tournoi.</p>
+          <a href="https://wa.me/22962200491?text=${waText}" target="_blank" class="btn btn-primary">Confirmer sur WhatsApp</a>
+          <div><button onclick="renderRegArea()" style="background:none;border:none;color:var(--text-dim);text-decoration:underline;margin-top:14px;cursor:pointer;font-family:Rajdhani;">Inscrire quelqu'un d'autre</button></div>
+        </div>`;
+    } catch(e){
+      if(e.message === "DUPLICATE"){
+        errBox.textContent = "Cet ID joueur est déjà inscrit. Contacte l'organisateur si tu penses qu'il y a une erreur.";
+      } else if(e.message === "FULL"){
+        errBox.textContent = "Inscription terminée — toutes les places sont prises.";
+        renderRegArea();
+      } else {
+        errBox.textContent = "Une erreur est survenue, réessaie.";
+      }
+      errBox.style.display = "block";
+      btn.disabled = false;
+      btn.textContent = "Réessayer";
+    }
+  }
+
+  renderRegArea();
+</script>
+</body>
+</html>

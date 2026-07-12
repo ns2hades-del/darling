@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Récompense — DARLING SHOW</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+
+<header>
+  <div class="logo anton">DARLING SHOW <span>🥷🏾🔥</span></div>
+  <nav class="mainnav" id="main-nav"></nav>
+  <a href="admin.html" id="admin-link">🔒 Admin</a>
+</header>
+
+<section>
+  <div class="section-head"><div class="eyebrow">Édition 1 — Top 1</div><h2 id="prize-title">PRIME 7</h2></div>
+  <p class="note" id="prize-desc" style="margin-bottom:4px;"></p>
+
+  <div class="reward-gallery" id="reward-gallery"></div>
+
+  <div class="panel" style="margin-top:30px;text-align:center;">
+    <p class="note" id="prize-next"></p>
+  </div>
+</section>
+
+<footer>DARLING SHOW · Tournoi Battle Royale Free Fire · Serveur MENA · Un seul objectif : BOOYAH !</footer>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="assets/firebase-init.js"></script>
+<script src="assets/app.js"></script>
+<script>
+  renderNav("recompense.html");
+
+  async function render(){
+    const cfg = await getConfig();
+    document.getElementById("prize-title").textContent = cfg.prizeTitle;
+    document.getElementById("prize-desc").textContent = cfg.prizeDesc;
+    document.getElementById("prize-next").textContent = cfg.prizeNextText;
+
+    const images = await getRewardImages();
+    const gallery = document.getElementById("reward-gallery");
+    gallery.innerHTML = images.map(item => `
+      <figure>
+        ${item.type === "video"
+          ? `<video src="${item.src}" controls></video>`
+          : item.type === "video-embed"
+          ? `<iframe src="${item.src}" style="width:100%;aspect-ratio:16/9;border:0;" allowfullscreen></iframe>`
+          : `<img src="${item.src}" alt="${item.caption || ''}">`}
+        <figcaption>${item.caption || ''}</figcaption>
+      </figure>
+    `).join("") || '<p class="note">Aucune image pour le moment.</p>';
+  }
+  render();
+</script>
+</body>
+</html>

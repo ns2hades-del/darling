@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Règlement — DARLING SHOW</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+
+<header>
+  <div class="logo anton">DARLING SHOW <span>🥷🏾🔥</span></div>
+  <nav class="mainnav" id="main-nav"></nav>
+  <a href="admin.html" id="admin-link">🔒 Admin</a>
+</header>
+
+<section>
+  <div class="section-head"><div class="eyebrow">Avant de dropper</div><h2>Règlement du tournoi</h2></div>
+  <ol class="rules-list" id="rules-list"></ol>
+</section>
+
+<footer>DARLING SHOW · Tournoi Battle Royale Free Fire · Serveur MENA · Un seul objectif : BOOYAH !</footer>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="assets/firebase-init.js"></script>
+<script src="assets/app.js"></script>
+<script>
+  renderNav("reglement.html");
+  (async function(){
+    const cfg = await getConfig();
+    document.getElementById("rules-list").innerHTML = (cfg.rulesText || []).map(r => `<li><span>${r}</span></li>`).join("");
+  })();
+</script>
+</body>
+</html>
