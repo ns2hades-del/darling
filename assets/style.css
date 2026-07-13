@@ -25,7 +25,8 @@ header{
   padding:14px 5vw;background:rgba(13,6,6,.88);backdrop-filter:blur(6px);border-bottom:1px solid var(--line);
   flex-wrap:wrap;gap:10px;
 }
-.logo{font-size:1rem;letter-spacing:2px;color:var(--red-bright);}
+.logo{font-size:1rem;letter-spacing:2px;color:var(--red-bright);display:flex;align-items:center;gap:10px;}
+.site-logo{width:36px;height:36px;flex-shrink:0;}
 nav.mainnav{display:flex;gap:6px;flex-wrap:wrap;}
 nav.mainnav a{
   font-size:.72rem;letter-spacing:1.5px;text-transform:uppercase;color:var(--text-dim);
